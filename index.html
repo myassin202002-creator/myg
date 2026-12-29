@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ملعبي: ألعاب صغيرة</title>
+<meta name="claude:search" content="موقع ألعاب عربي صغير للمتصفح. تختار لعبة وتلعبها فوراً: الثعبان، وتطابق البطاقات، وإكس أو، واصطد النقطة، وسرعة رد الفعل، وخمّن الرقم، وتحدي الضرب. بلاطات ملونة كبيرة على الهاتف.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4ff;--fg:#17224d;--card:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a3a;--fg:#eef2ff;--card:#1d2956}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111a3a;--fg:#eef2ff;--card:#1d2956}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Baloo Bhaijaan 2',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:2.4rem;margin:0}
+#menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;background:var(--card);color:var(--fg);padding:10px 16px}
+#menu button{aspect-ratio:1;font-size:1.3rem;font-weight:800;color:#17224d}
+#menu span{display:block;font-size:3.5rem}
+#game{text-align:center}
+.g{display:grid;gap:8px;max-width:340px;margin:12px auto}
+.g button{aspect-ratio:1;font-size:2rem;padding:0}
+canvas{width:100%;max-width:340px;background:var(--card);border-radius:14px;display:block;margin:12px auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>ملعبي 🎮</h1>
+<div id="menu"></div>
+<section id="game" hidden><button id="back">كل الألعاب</button><h2 id="name"></h2><p id="msg" aria-live="polite"></p><div id="area"></div><button id="again">العب من جديد</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let timers=[],current,keys=null;
+const say=t=>$('msg').textContent=t;
+function grid(cols){const d=document.createElement('div');d.className='g';d.style.gridTemplateColumns=`repeat(${cols},1fr)`;$('area').append(d);return d}
+function btn(p,f){const b=document.createElement('button');b.onclick=()=>f(b);p.append(b);return b}
+function snake(){
+ const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');$('area').append(c);
+ let s=[[7,7]],d=[1,0],n=d,f=[11,7],score=0;
+ const turn=v=>{if(v[0]!==-d[0]||v[1]!==-d[1])n=v};
+ const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ keys=e=>{if(dirs[e.key]){e.preventDefault();turn(dirs[e.key])}};
+ const pad=grid(3);pad.dir='ltr';
+ ['', '▲','','◀','▼','▶'].forEach(t=>{const b=btn(pad,()=>t&&turn(dirs[{'▲':'ArrowUp','▼':'ArrowDown','◀':'ArrowLeft','▶':'ArrowRight'}[t]]));b.textContent=t;b.style.aspectRatio='2';if(!t)b.style.visibility='hidden'});
+ const draw=()=>{x.clearRect(0,0,300,300);x.fillStyle='#ff5d73';x.fillRect(f[0]*20,f[1]*20,18,18);x.fillStyle='#22b573';s.forEach(p=>x.fillRect(p[0]*20,p[1]*20,18,18))};
+ say('النقاط: 0');draw();
+ const t=setInterval(()=>{d=n;const h=[s[0][0]+d[0],s[0][1]+d[1]];
+  if(h.some(v=>v<0||v>14)||s.some(p=>p[0]===h[0]&&p[1]===h[1])){clearInterval(t);return say('انتهت اللعبة، نقاطك '+score)}
+  s.unshift(h);
+  if(h[0]===f[0]&&h[1]===f[1]){say('النقاط: '+ ++score);do f=[Math.random()*15|0,Math.random()*15|0];while(s.some(p=>p[0]===f[0]&&p[1]===f[1]))}else s.pop();
+  draw()},170);timers.push(t)}
+function memory(){
+ const cards=[...'🍎🍌🍇🍉🍓🥝🍋🍒'];const deck=cards.concat(cards);
+ for(let i=15;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
+ const g=grid(4);let open=[],done=0,moves=0;say('اقلب بطاقتين متشابهتين');
+ deck.forEach(e=>btn(g,b=>{if(b.textContent||open.length===2)return;b.textContent=e;open.push(b);
+  if(open.length<2)return;say('المحاولات: '+ ++moves);
+  if(open[0].textContent===e){open=[];if(++done===8)say(`فزت خلال ${moves} محاولة`)}
+  else timers.push(setTimeout(()=>{open.forEach(o=>o.textContent='');open=[]},700))}))}
+function xo(){
+ const g=grid(3),a=Array(9).fill('');let over=false;say('أنت X');
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ const put=(i,p)=>{a[i]=p;g.children[i].textContent=p;
+  if(L.some(l=>l.every(k=>a[k]===p))){over=true;say(p==='X'?'فزت!':'فاز الحاسوب')}else if(a.every(v=>v)){over=true;say('تعادل')}};
+ const find=p=>{for(const l of L){const e=l.filter(k=>!a[k]);if(e.length===1&&l.filter(k=>a[k]===p).length===2)return e[0]}};
+ a.forEach((_,i)=>btn(g,()=>{if(over||a[i])return;put(i,'X');if(over)return;
+  const free=a.map((v,k)=>v?-1:k).filter(k=>k>=0);
+  put(find('O')??find('X')??(a[4]?free[Math.random()*free.length|0]:4),'O')}))}
+function dot(){
+ const g=grid(3);let score=0,time=20,at=0;
+ const show=()=>{[...g.children].forEach(b=>b.textContent='');at=Math.random()*9|0;g.children[at].textContent='🔴'};
+ const info=()=>say(`النقاط: ${score}، الوقت: ${time}`);
+ for(let i=0;i<9;i++)btn(g,()=>{if(time&&i===at){score++;info();show()}});
+ show();info();
+ const t=setInterval(()=>{time--;info();if(!time){clearInterval(t);say('انتهى الوقت، نقاطك '+score)}},1000);timers.push(t)}
+function react(){
+ const g=grid(1),b=btn(g,()=>{if(start){say(`سرعتك ${Date.now()-start} مللي ثانية`);start=0;b.textContent='✅'}else if(b.textContent==='✋'){clearTimeout(t);b.textContent='❌';say('ضغطت مبكراً')}});
+ let start=0;b.textContent='✋';say('اضغط عندما يظهر اللون الأخضر');
+ const t=setTimeout(()=>{b.textContent='🟢';start=Date.now()},1500+Math.random()*3000);timers.push(t)}
+function guess(){
+ const n=1+(Math.random()*100|0);let tries=0;say('خمّن رقماً من 1 إلى 100');
+ const i=document.createElement('input');i.type='number';i.style.cssText='font:inherit;width:120px;padding:8px;margin:8px';$('area').append(i);
+ const b=btn($('area'),()=>{const v=+i.value;if(!v)return;tries++;say(v===n?`صحيح! عدد المحاولات: ${tries}`:v<n?'الرقم أكبر':'الرقم أصغر')});b.textContent='خمّن'}
+function math(){
+ let score=0;const g=grid(3);
+ const next=()=>{const a=2+(Math.random()*8|0),c=2+(Math.random()*8|0),r=a*c;g.textContent='';say(`النقاط: ${score}، كم ناتج ${a} × ${c}؟`);
+  [r,r+a,r-c].sort(()=>Math.random()-.5).forEach(v=>btn(g,()=>{if(v===r){score++;next()}else say(`خطأ، الناتج ${r}. نقاطك ${score}`)}).textContent=v)};
+ next()}
+const games=[['سرعة رد الفعل','⚡',react,'#c9b6ff'],['خمّن الرقم','🔢',guess,'#ffc29e'],['تحدي الضرب','✖️',math,'#a6e8f0'],['الثعبان','🐍',snake,'#8fe3b8'],['تطابق البطاقات','🃏',memory,'#ffd166'],['إكس أو','❌',xo,'#9cc5ff'],['اصطد النقطة','🎯',dot,'#ffadbb']];
+function stop(){timers.forEach(clearInterval);timers=[];keys=null;$('area').textContent=''}
+function play(g){stop();current=g;$('menu').hidden=true;$('game').hidden=false;$('name').textContent=g[0];g[2]()}
+games.forEach(g=>{const b=btn($('menu'),()=>play(g));b.style.background=g[3];b.innerHTML=`<span>${g[1]}</span>${g[0]}`});
+$('back').onclick=()=>{stop();$('game').hidden=true;$('menu').hidden=false};
+$('again').onclick=()=>play(current);
+addEventListener('keydown',e=>keys&&keys(e));
+</script>
+</body>
+</html>
